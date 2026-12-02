@@ -1,6 +1,6 @@
 # Learning Playwright 4x
 
-Hands-on Playwright examples in TypeScript, built step by step while learning the framework. Each file in [tests/](tests/) covers one concept.
+Hands-on Playwright examples in TypeScript, built step by step while learning the framework. The lesson folders in [tests/](tests/) cover test basics, annotations, code generation, browser contexts, and navigation.
 
 ## Setup
 
@@ -16,12 +16,24 @@ npx playwright install
 ```
 LearningPlaywright4x/
 ├── tests/
-│   ├── 01_example.spec.ts        # First Playwright Test: title assertion
-│   ├── 02_multiple_context.ts    # Multiple browser contexts (multi-user)
-│   ├── 03_normal_pw.ts           # Library mode: Browser -> Context -> Page
-│   └── 04_tta-verify.spec.ts     # Open a live site with the test runner
-├── playwright.config.ts          # Test runner config (Chromium project)
-├── .github/workflows/playwright.yml  # CI: runs tests on push / PR
+│   ├── 01_Playwright_Basic/
+│   │   ├── 01_example.spec.ts
+│   │   ├── 02_multiple_context.ts
+│   │   ├── 03_normal_pw.ts
+│   │   └── 04_tta-verify.spec.ts
+│   ├── 02_Test_Annotations/
+│   │   ├── 06_TTA_Annotations.spec.ts
+│   │   └── 07_TTA_Describe.spec.ts
+│   ├── 03_Playwright_Codegen/
+│   │   └── 05_TTA_Cart_Codegen.spec.ts
+│   ├── 04_BCP_Browser_BrowserContext_Page/
+│   │   ├── 08_BCP_Example.spec.ts
+│   │   └── 09_TC_TTA_Cart_FullHD_iPhone.spec.ts
+│   └── 05_Locator_Commands/
+│       └── 10_TC_Navigation.spec.ts
+├── AGENTS.md                         # Codex test template shortcuts
+├── playwright.config.ts              # Chromium test runner configuration
+├── .github/workflows/playwright.yml   # Tests on push / pull request
 └── package.json
 ```
 
@@ -37,7 +49,7 @@ Browser            (one launched Chromium / Firefox / WebKit process)
 - **BrowserContext**: cheap and fully isolated. Use one per user or per test.
 - **Page**: the tab you drive (`goto`, `click`, `fill`, ...).
 
-When you use `@playwright/test`, the runner creates the browser, a fresh context, and a page for every test and hands you the `page` fixture. In library mode (plain `playwright`) you create and close all three yourself.
+When you use `@playwright/test`, the runner shares a browser within each worker and gives each test a fresh context and page through fixtures. In library mode (plain `playwright`) you create and close all three yourself.
 
 ---
 
@@ -45,7 +57,7 @@ When you use `@playwright/test`, the runner creates the browser, a fresh context
 
 ### 01. First test with the Playwright Test runner
 
-File: [tests/01_example.spec.ts](tests/01_example.spec.ts)
+File: [tests/01_Playwright_Basic/01_example.spec.ts](tests/01_Playwright_Basic/01_example.spec.ts)
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -64,12 +76,12 @@ What you learn:
 
 Run it:
 ```bash
-npx playwright test tests/01_example.spec.ts
+npx playwright test tests/01_Playwright_Basic/01_example.spec.ts
 ```
 
 ### 02. Multiple browser contexts (two users, one browser)
 
-File: [tests/02_multiple_context.ts](tests/02_multiple_context.ts)
+File: [tests/01_Playwright_Basic/02_multiple_context.ts](tests/01_Playwright_Basic/02_multiple_context.ts)
 
 ```ts
 import { chromium } from "playwright";
@@ -101,12 +113,12 @@ What you learn:
 
 Run it:
 ```bash
-npx tsx tests/02_multiple_context.ts
+npx tsx tests/01_Playwright_Basic/02_multiple_context.ts
 ```
 
 ### 03. Plain Playwright library (manual lifecycle)
 
-File: [tests/03_normal_pw.ts](tests/03_normal_pw.ts)
+File: [tests/01_Playwright_Basic/03_normal_pw.ts](tests/01_Playwright_Basic/03_normal_pw.ts)
 
 ```ts
 import { chromium, Browser, BrowserContext, Page } from "playwright";
@@ -136,12 +148,12 @@ What you learn:
 
 Run it:
 ```bash
-npx tsx tests/03_normal_pw.ts
+npx tsx tests/01_Playwright_Basic/03_normal_pw.ts
 ```
 
 ### 04. Verify a live site (The Testing Academy)
 
-File: [tests/04_tta-verify.spec.ts](tests/04_tta-verify.spec.ts)
+File: [tests/01_Playwright_Basic/04_tta-verify.spec.ts](tests/01_Playwright_Basic/04_tta-verify.spec.ts)
 
 ```ts
 import { test, expect } from '@playwright/test'
@@ -157,14 +169,80 @@ What you learn:
 
 Run it:
 ```bash
-npx playwright test tests/04_tta-verify.spec.ts
+npx playwright test tests/01_Playwright_Basic/04_tta-verify.spec.ts
 ```
 
 ---
 
+### 05. Generate a cart login test
+
+File: [05_TTA_Cart_Codegen.spec.ts](tests/03_Playwright_Codegen/05_TTA_Cart_Codegen.spec.ts)
+
+The recorded flow opens the TTA cart, fills the username and password fields, submits the login form, and checks the error message for invalid credentials. It demonstrates `locator()`, `click()`, `fill()`, and `toContainText()`.
+
+```bash
+npx playwright codegen https://app.thetestingacademy.com/playwright/ttacart/
+npx playwright test tests/03_Playwright_Codegen/05_TTA_Cart_Codegen.spec.ts
+```
+
+### 06-07. Annotations and grouped tests
+
+Files: [06_TTA_Annotations.spec.ts](tests/02_Test_Annotations/06_TTA_Annotations.spec.ts) and [07_TTA_Describe.spec.ts](tests/02_Test_Annotations/07_TTA_Describe.spec.ts).
+
+- `test.skip()` skips a test; `test.fixme()` marks work that still needs fixing.
+- `test.fail()` marks an expected failure. The lesson deliberately compares `90` with `100` to demonstrate it.
+- `test.slow()` increases the test's timeout.
+- `test.describe()` groups related scenarios.
+- `test.only()` focuses a test during local development. The example is commented out because CI rejects focused tests through `forbidOnly`.
+
+```bash
+npx playwright test tests/02_Test_Annotations/
+```
+
+### 08-09. Browser, context, and page settings
+
+Files: [08_BCP_Example.spec.ts](tests/04_BCP_Browser_BrowserContext_Page/08_BCP_Example.spec.ts) and [09_TC_TTA_Cart_FullHD_iPhone.spec.ts](tests/04_BCP_Browser_BrowserContext_Page/09_TC_TTA_Cart_FullHD_iPhone.spec.ts).
+
+The first file defines a manual browser/context/page lifecycle function; it does not call the function or register a test. The second contains runnable tests that create contexts with a Full HD viewport, French locale, Paris timezone and geolocation, or a mobile viewport with touch support and a custom user agent. Each test closes its manually created context.
+
+```bash
+npx playwright test tests/04_BCP_Browser_BrowserContext_Page/09_TC_TTA_Cart_FullHD_iPhone.spec.ts
+```
+
+### 10. Navigation options
+
+File: [10_TC_Navigation.spec.ts](tests/05_Locator_Commands/10_TC_Navigation.spec.ts)
+
+This lesson calls `page.goto()` with a 4.5-second timeout, `waitUntil: 'load'`, and a `referer` header. It opens the TTA multiple-element filter practice page.
+
+```bash
+npx playwright test tests/05_Locator_Commands/10_TC_Navigation.spec.ts
+```
+
+## Create a Test with Codex
+
+The project instructions in [AGENTS.md](AGENTS.md) define two chat shortcuts. In Codex, enter either command with your desired test title:
+
+```text
+create "verify the page loaded"
+create-pw "verify the page loaded"
+```
+
+Both insert this template with the title you provide:
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('verify the page loaded', async ({ page }) => {
+
+});
+```
+
+The destination is the file you specify, then the active test file if available. Otherwise, Codex creates `tests/verify-the-page-loaded.spec.ts`, deriving the filename from your title. Without a title, the test defaults to `Verify the page loaded`. Existing tests are preserved, and the test body stays empty for you to fill in. These are Codex chat commands.
+
 ## Test Runner vs Library Mode
 
-| | `@playwright/test` (01, 04) | `playwright` library (02, 03) |
+| | `@playwright/test` (01, 04-07, 09-10) | `playwright` library (02, 03, 08) |
 |---|---|---|
 | File naming | `*.spec.ts` | any `.ts` |
 | Browser / context / page | created for you (fixtures) | you create and close them |
@@ -178,6 +256,7 @@ From [playwright.config.ts](playwright.config.ts):
 
 - `testDir: './tests'`: where tests live.
 - `fullyParallel: true`: tests run in parallel.
+- `forbidOnly: !!process.env.CI`: CI rejects accidental `test.only()` calls.
 - `retries`: 2 on CI, 0 locally.
 - `reporter: 'html'`: open the report with `npx playwright show-report`.
 - `trace: 'on-first-retry'`: records a trace when a test is retried.
@@ -187,6 +266,8 @@ From [playwright.config.ts](playwright.config.ts):
 
 ```bash
 npx playwright test                  # run all spec files
+npx playwright test --list           # list discovered tests
+CI=1 npx playwright test --list       # check discovery and reject focused tests
 npx playwright test --headed         # run with a visible browser
 npx playwright test --ui             # interactive UI mode
 npx playwright test --debug          # step through with the inspector
@@ -196,4 +277,6 @@ npx playwright codegen https://sdet.live   # record actions into code
 
 ## CI
 
-[.github/workflows/playwright.yml](.github/workflows/playwright.yml) runs the suite on every push and pull request to `main` / `master` and uploads the HTML report as a build artifact.
+[.github/workflows/playwright.yml](.github/workflows/playwright.yml) runs the suite on every push and pull request to `main` / `master`. It installs dependencies and Playwright browsers, runs `npx playwright test`, and uploads the HTML report as a build artifact.
+
+The browser examples visit public practice sites and require internet access. The annotation lessons include intentional skips and an expected failure, so those outcomes are part of the examples.
