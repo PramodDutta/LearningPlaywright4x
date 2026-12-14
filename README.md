@@ -50,9 +50,16 @@ LearningPlaywright4x/
 │   ├── 07_Session_Storage/
 │   │   ├── SessionStorage.ts
 │   │   └── 16_TestWingifyDashboard.spec.ts
-│   └── 08_CustomReporter/
-│       ├── 17_TTACart_CurtomReporter.spec.ts
-│       └── 17_TTACart_CurtomReporter.ts
+│   ├── 08_CustomReporter/
+│   │   ├── 17_TTACart_CurtomReporter.spec.ts
+│   │   └── 17_TTACart_CurtomReporter.ts
+│   ├── 09_Multiple_Element_Filter/
+│   │   ├── 18_ME.spec.ts
+│   │   ├── 19_ME_Footer.spec.ts
+│   │   └── 20_ME_Filter.spec.ts
+│   └── 10_Webtables/
+│       ├── 21_WT.spec.ts
+│       └── 22_WT_PW_Filter.spec.ts
 ├── util/
 │   ├── CustomReporter.ts             # Generates the TTA HTML report
 │   └── ai/                           # Failure analysis and run comparisons
@@ -307,7 +314,29 @@ npx allure serve allure-results
 
 ## Practice filtering links and table rows
 
-Start with a group of elements, then use `filter({ hasText })` to narrow the group. The first test limits the search to account links so a matching footer link cannot interfere. The second finds Helen Bennett's row before checking the country in the third cell. The row can move without breaking the assertion.
+### Chapter 9. Find and filter multiple elements
+
+| Lesson | What to look for |
+|---|---|
+| [18. Account links](tests/09_Multiple_Element_Filter/18_ME.spec.ts) | Compare `allInnerTexts()`, which returns link labels, with `all()`, which returns locators you can use to read each `href`. |
+| [19. Footer links](tests/09_Multiple_Element_Filter/19_ME_Footer.spec.ts) | Scope the search to `footer a` and count the links in that part of the page. |
+| [20. Filter by text](tests/09_Multiple_Element_Filter/20_ME_Filter.spec.ts) | Narrow the account links to **Forgotten Password** or **Order History** with `filter({ hasText })`. |
+
+```bash
+npx playwright test tests/09_Multiple_Element_Filter/
+```
+
+If you see `Promise { <pending> }` in the console, add `await` before reading the attribute, as in `console.log(await link.getAttribute('href'))`. In headed mode, lesson 20 pauses in the Inspector. Choose **Resume** to continue.
+
+### Chapter 10. Read a web table
+
+Both examples find Helen Bennett's country in the customer table. [Lesson 21](tests/10_Webtables/21_WT.spec.ts) builds an XPath for each cell and uses `following-sibling::td` to read the country beside the name. [Lesson 22](tests/10_Webtables/22_WT_PW_Filter.spec.ts) filters the rows by name and checks that the third cell contains `UK`. The row can move without breaking the assertion.
+
+```bash
+npx playwright test tests/10_Webtables/
+```
+
+### Try both filters in one file
 
 Save these examples as `tests/filter.spec.ts` and run `npx playwright test tests/filter.spec.ts`.
 
@@ -326,8 +355,6 @@ test('check the country for Helen Bennett', async ({ page }) => {
   await expect(row.locator('td').nth(2)).toHaveText('UK');
 });
 ```
-
-Try `await links.allInnerTexts()` to read the menu labels. To inspect footer destinations instead, loop over `await page.locator('footer a').all()` and call `await link.getAttribute('href')` for each link.
 
 ## Create a Test with Codex
 
@@ -352,7 +379,7 @@ The destination is the file you specify, then the active test file if available.
 
 ## Test Runner vs Library Mode
 
-| | `@playwright/test` (01, 04–07, 09–17) | `playwright` library (02, 03, 08 and the lesson 16 setup script) |
+| | `@playwright/test` (01, 04–07, 09–22) | `playwright` library (02, 03, 08 and the lesson 16 setup script) |
 |---|---|---|
 | File naming | `*.spec.ts` | any `.ts` |
 | Browser / context / page | created for you (fixtures) | you create and close them |
