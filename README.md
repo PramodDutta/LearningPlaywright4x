@@ -1,8 +1,8 @@
 # Learning Playwright 4x
 
-Learn Playwright with TypeScript by testing live sites in Chromium. Start with a page title, then work through login forms, tables, dropdowns, nested frames, popups, and JavaScript dialogs.
+Learn Playwright with TypeScript by testing live sites in Chromium. Start with a page title, then work through login forms, tables, dropdowns, nested frames, popups, and JavaScript dialogs. The final lessons cover interactive SVGs and forms inside the Shadow DOM.
 
-[Saved logins](#16-reuse-a-wingify-login) · [Step screenshots](#17-capture-a-screenshot-after-each-step) · [Link filters](#chapter-9-find-and-filter-multiple-elements) · [Web tables](#chapter-10-read-a-web-table) · [Dropdowns](#chapter-11-select-dropdown-options) · [Frames and windows](#chapter-12-work-with-frames-and-windows) · [JavaScript dialogs](#chapter-13-handle-javascript-dialogs) · [Codex shortcuts](#create-a-test-with-codex)
+[Saved logins](#16-reuse-a-wingify-login) · [Step screenshots](#17-capture-a-screenshot-after-each-step) · [Link filters](#chapter-9-find-and-filter-multiple-elements) · [Web tables](#chapter-10-read-a-web-table) · [Dropdowns](#chapter-11-select-dropdown-options) · [Frames and windows](#chapter-12-work-with-frames-and-windows) · [JavaScript dialogs](#chapter-13-handle-javascript-dialogs) · [SVG controls and maps](#chapter-14-test-svg-controls-and-maps) · [Shadow DOM](#chapter-15-work-with-the-shadow-dom) · [Codex shortcuts](#create-a-test-with-codex)
 
 ## Setup
 
@@ -77,10 +77,18 @@ LearningPlaywright4x/
 │   │   ├── 30_FrameSet.spec.ts
 │   │   ├── 31_Nested_Iframe.spec.ts
 │   │   └── 32_Windows.spec.ts
-│   └── 13_JS_Alerts/
-│       ├── 33_Simple_AlertJS.Alerts.spec.ts
-│       ├── 34_Confirmation_AlertJS.Alerts.spec.ts
-│       └── 35_Prompt.AlertJS.spec.ts
+│   ├── 13_JS_Alerts/
+│   │   ├── 33_Simple_AlertJS.Alerts.spec.ts
+│   │   ├── 34_Confirmation_AlertJS.Alerts.spec.ts
+│   │   └── 35_Prompt.AlertJS.spec.ts
+│   ├── 14_SVG/
+│   │   ├── 36_SVG_Basic.spec.ts
+│   │   ├── 37_SVG_Advance.spec.ts
+│   │   ├── 38_SVG_Advance.spec.ts
+│   │   ├── 39_SVG_Map_Advance.spec.ts
+│   │   └── 40_SVG_Optimized_Map_Advance.spec.ts
+│   └── 15_Shadowm_DOM/
+│       └── 41_Shadow_DOM.spec.ts
 ├── util/
 │   ├── CustomReporter.ts             # Generates the TTA HTML report
 │   └── ai/                           # Failure analysis and run comparisons
@@ -471,6 +479,61 @@ Try the other branch in lesson 34. Switch the handler to `await dialog.dismiss()
 npx playwright test tests/13_JS_Alerts/
 ```
 
+## Practice with SVG and Shadow DOM
+
+### Chapter 14. Test SVG controls and maps
+
+![A pointer clicks a blue circle. The Q3 bar is highlighted and four of five stars are filled.](docs/images/svg-controls.webp)
+
+An inline SVG is part of the page. You can click the whole graphic, a shape inside it, or a control with an accessible name.
+
+| Lesson | What to try |
+|---|---|
+| [36. Search icon](tests/14_SVG/36_SVG_Basic.spec.ts) | Enter `macmini` on Flipkart, click the first `svg`, and read the product titles in the terminal. This locator depends on the order of the icons. |
+| [37. Blue circle](tests/14_SVG/37_SVG_Advance.spec.ts) | Click `#circle-blue` and check that `#shapes-output` contains `Blue circle`. |
+| [38. Chart and rating](tests/14_SVG/38_SVG_Advance.spec.ts) | Select the third bar with `getByLabel(/Q3 bar/)`, then choose the radio button named **4 stars**. |
+
+#### Select a state by its SVG path
+
+![The test clicks a map region when its class contains INTR and skips a path with no class.](docs/images/svg-map-paths.webp)
+
+[Lesson 39](tests/14_SVG/39_SVG_Map_Advance.spec.ts) loops through the `<path>` elements in the India map under `#admin1_map_inner`. Look for `sm_state sm_state_INTR` in the terminal. The loop clicks that path because its class contains `INTR`.
+
+```ts
+const classOfState = await state.getAttribute('class');
+if (classOfState?.includes('INTR')) {
+  await state.click();
+}
+```
+
+**Why the question mark?** If a path has no `class` attribute, `getAttribute('class')` returns `null`. Optional chaining (`?.`) skips the call to `includes()` and returns `undefined`, so the `if` block skips the click. When the class is a string, `includes()` checks for an exact, case-sensitive substring.
+
+[Lesson 40](tests/14_SVG/40_SVG_Optimized_Map_Advance.spec.ts) searches all paths on the page. Compare `includes('INTR')` with `endsWith('UP')`. The second condition matches `sm_state sm_state_INUP` but would skip `sm_state sm_state_INUP active` because `UP` is no longer at the end.
+
+```bash
+npx playwright test tests/14_SVG/ --workers=1
+```
+
+### Chapter 15. Work with the Shadow DOM
+
+![A form sits inside nested-host. The counter-cart component shows 5 after two clicks on Increment.](docs/images/shadow-dom.webp)
+
+[Lesson 41](tests/15_Shadowm_DOM/41_Shadow_DOM.spec.ts) submits an account form, checks that the status contains the email address, increments a cart counter twice, and submits a second form inside `nested-host`.
+
+Playwright’s role and test ID locators can find controls inside open shadow roots. Start with the cart’s test ID so that both clicks and the assertion target the same component, even if another counter has an **Increment** button.
+
+```ts
+const cart = page.getByTestId('counter-cart');
+const increment = cart.getByRole('button', { name: 'Increment' });
+await increment.click();
+await increment.click();
+await expect(cart.getByTestId('counter-value')).toHaveText('5');
+```
+
+```bash
+npx playwright test tests/15_Shadowm_DOM/41_Shadow_DOM.spec.ts
+```
+
 ## Create a Test with Codex
 
 ![The Codex command create-pw "Cart login" creates tests/cart-login.spec.ts when no destination or active test file is available.](docs/images/codex-test-shortcut.webp)
@@ -498,7 +561,7 @@ To illustrate another lesson in the same style, start with the [Codex image prom
 
 ## Test Runner vs Library Mode
 
-| | `@playwright/test` (01, 04–07, 09–35) | `playwright` library (02, 03, 08 and the lesson 16 setup script) |
+| | `@playwright/test` (01, 04–07, 09–41) | `playwright` library (02, 03, 08 and the lesson 16 setup script) |
 |---|---|---|
 | File naming | `*.spec.ts` | any `.ts` |
 | Browser / context / page | created for you (fixtures) | you create and close them |
